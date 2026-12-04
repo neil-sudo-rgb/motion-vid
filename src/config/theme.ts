@@ -1,6 +1,12 @@
+import { loadFont as loadGeist } from "@remotion/google-fonts/Geist";
 import { loadFont as loadPlusJakarta } from "@remotion/google-fonts/PlusJakartaSans";
 import { loadFont as loadSyne } from "@remotion/google-fonts/Syne";
 import { loadFont as loadInstrumentSerif } from "@remotion/google-fonts/InstrumentSerif";
+
+const geist = loadGeist("normal", {
+  weights: ["400", "500", "600", "700"],
+  subsets: ["latin"],
+});
 
 const jakarta = loadPlusJakarta("normal", {
   weights: ["400", "500", "600", "700", "800"],
@@ -18,6 +24,7 @@ const instrumentSerifItalic = loadInstrumentSerif("italic", {
 });
 
 export const FONTS = {
+  geist: geist.fontFamily,
   ui: jakarta.fontFamily,
   display: syne.fontFamily,
   serifItalic: instrumentSerifItalic.fontFamily,
@@ -35,17 +42,19 @@ export const VIDEO_SPEC = {
 } as const;
 
 export const COLORS = {
-  darkCanvas: "#101012",
+  darkCanvas: "#0E0E12",
   darkSurface: "#1A1A1E",
+  warmGrayCanvas: "#F2F0EC",
   lightCanvas: "#F7F4EF",
   paperCream: "#F4F0E8",
   inkDark: "#141518",
   inkMuted: "rgba(20, 21, 24, 0.45)",
 
-  // Extracted directly from "the cure" album cover (sky blue + pink dress)
+  // Extracted directly from "the cure" album cover (sky blue + blush pink dress + warm cream)
   skyCardTop: "#5C91B8",
   skyCardBottom: "#3D6F96",
   skySoft: "#A9CADC",
+  skyLight: "#D7E8F2",
   skyHighlight: "#EBF6FC",
   blushPink: "#F3A9BC",
   blushDeep: "#D86A89",
@@ -63,8 +72,8 @@ export const COLORS = {
 } as const;
 
 export const SPRINGS = {
-  snappy: { damping: 16, stiffness: 220, mass: 0.75 },
+  snappy: { damping: 18, stiffness: 240, mass: 0.75 },
   smooth: { damping: 24, stiffness: 120, mass: 0.9 },
-  bouncy: { damping: 12, stiffness: 190, mass: 0.7 },
+  bouncy: { damping: 14, stiffness: 200, mass: 0.7 },
   cinematic: { damping: 30, stiffness: 80, mass: 1.1 },
 } as const;

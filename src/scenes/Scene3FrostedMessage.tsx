@@ -12,6 +12,11 @@ import { useBeatPulse } from "../components/AudioPulse";
 import { Camera3D } from "../components/Camera3D";
 import { CHAT_MESSAGES, TRACK_CONFIG } from "../config/lyrics";
 import { COLORS, FONTS, SPRINGS } from "../config/theme";
+import { clamp01, springChain, springStep } from "../utils/springs";
+
+const CAM_TRACK_SPRING = { stiffness: 120, damping: 21, mass: 1 };
+const WORD_STAGGER_SPRING = { stiffness: 300, damping: 26, mass: 0.8 };
+const EMPHASIS_WORDS = new Set(["toxins", "bloodstream", "hard", "suck", "out"]);
 
 const TypingIndicator: React.FC = () => {
   const frame = useCurrentFrame();
@@ -25,7 +30,7 @@ const TypingIndicator: React.FC = () => {
         padding: "22px 26px",
         borderRadius: 28,
         borderBottomLeftRadius: 8,
-        background: "rgba(255,255,255,0.78)",
+        background: "rgba(255,255,255,0.82)",
         boxShadow: "0 10px 26px rgba(0,0,0,0.12)",
       }}
     >
@@ -51,44 +56,59 @@ const TypingIndicator: React.FC = () => {
   );
 };
 
+/**
+ * Scene 3 (0:12.4 - 0:19.1): Frosted-Glass iMessage Chat
+ * Upgraded with:
+ * - Active Camera Zoom-In Tracking locked onto each incoming chat bubble (zero idle wobble).
+ * - Word-by-Word Kinetic Typography baseline mask stagger & power-word accent inside bubbles.
+ */
 export const Scene3FrostedMessage: React.FC = () => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps } = useVideoConfig();
   const t = frame / fps;
-  const totalSec = durationInFrames / fps;
   const beat = useBeatPulse();
 
-  // Glass window entrance
-  const cardSpring = spring({
-    frame,
-    fps,
-    config: SPRINGS.smooth,
-  });
+  const msg1Time = CHAT_MESSAGES[0]?.enterSec ?? 0.42;
+  const msg2TypingTime =
+    (CHAT_MESSAGES[1]?.enterSec ?? 3.68) -
+    (CHAT_MESSAGES[1]?.typingSec ?? 1.05);
+  const msg2Time = CHAT_MESSAGES[1]?.enterSec ?? 3.68;
 
-  // Dynamic 3D camera pan tracking the 2 real emotional chorus bubbles (0.42s & 3.68s)
-  const camX = interpolate(t, [0, 0.9, 3.2, 4.3, totalSec], [0, -34, -14, 34, 6], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-  const camY = interpolate(t, [0, 0.9, 3.2, 4.3, totalSec], [38, 22, 6, -28, -16], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-  const camRotateY = interpolate(t, [0, 0.9, 3.2, 4.3, totalSec], [0, 6.5, 2, -6.5, -1.5], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
+  // Dynamic Camera Zoom-In & Tracking across the two emotional bubbles
   const camScale =
-    interpolate(cardSpring, [0, 1], [0.86, 1.04]) +
-    interpolate(t, [0, totalSec], [0, 0.06], {
-      extrapolateLeft: "clamp",
-      extrapolateRight: "clamp",
-    }) +
-    beat * 0.015;
+    springChain(t, 1.02, [
+      { at: msg1Time, to: 1.22, params: CAM_TRACK_SPRING },
+      { at: msg2TypingTime, to: 1.15, params: CAM_TRACK_SPRING },
+      { at: msg2Time, to: 1.28, params: CAM_TRACK_SPRING },
+    ]) +
+    beat * 0.014;
+
+  const camX = springChain(t, 0, [
+    { at: msg1Time, to: -82, params: CAM_TRACK_SPRING },
+    { at: msg2TypingTime, to: 52, params: CAM_TRACK_SPRING },
+    { at: msg2Time, to: 88, params: CAM_TRACK_SPRING },
+  ]);
+
+  const camY = springChain(t, 20, [
+    { at: msg1Time, to: 118, params: CAM_TRACK_SPRING },
+    { at: msg2TypingTime, to: 18, params: CAM_TRACK_SPRING },
+    { at: msg2Time, to: -34, params: CAM_TRACK_SPRING },
+  ]);
+
+  const camRotateY = springChain(t, 0, [
+    { at: msg1Time, to: 6.5, params: CAM_TRACK_SPRING },
+    { at: msg2TypingTime, to: -3, params: CAM_TRACK_SPRING },
+    { at: msg2Time, to: -6.8, params: CAM_TRACK_SPRING },
+  ]);
+
+  const camRotateX = springChain(t, 2, [
+    { at: msg1Time, to: -2, params: CAM_TRACK_SPRING },
+    { at: msg2Time, to: 2.5, params: CAM_TRACK_SPRING },
+  ]);
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#8DB4CC" }}>
-      {/* Blurred full-bleed "the cure" album cover backdrop (ala Espresso iMessage scene) */}
+      {/* Blurred full-bleed "the cure" album cover backdrop */}
       <AbsoluteFill>
         <Img
           src={staticFile(TRACK_CONFIG.coverArt)}
@@ -96,8 +116,8 @@ export const Scene3FrostedMessage: React.FC = () => {
             width: "100%",
             height: "100%",
             objectFit: "cover",
-            transform: `scale(${1.22 + Math.sin(t * 0.6) * 0.03})`,
-            filter: "blur(40px) saturate(1.25) brightness(0.95)",
+            transform: `scale(${(1.22 + (camScale - 1) * 0.25).toFixed(4)})`,
+            filter: "blur(38px) saturate(1.25) brightness(0.95)",
           }}
         />
         <AbsoluteFill
@@ -108,16 +128,14 @@ export const Scene3FrostedMessage: React.FC = () => {
         />
       </AbsoluteFill>
 
+      {/* Zero idle wobble — pure intentional zoom-in tracking camera */}
       <Camera3D
         x={camX}
         y={camY}
         scale={camScale}
         rotateY={camRotateY}
-        rotateX={interpolate(t, [0, 5.5], [4, -3], {
-          extrapolateLeft: "clamp",
-          extrapolateRight: "clamp",
-        })}
-        drift={0.8}
+        rotateX={camRotateX}
+        drift={0}
       >
         <AbsoluteFill
           style={{
@@ -155,7 +173,6 @@ export const Scene3FrostedMessage: React.FC = () => {
                 justifyContent: "space-between",
               }}
             >
-              {/* Back chevron */}
               <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
                 <path
                   d="M15 5L8 12L15 19"
@@ -166,7 +183,6 @@ export const Scene3FrostedMessage: React.FC = () => {
                 />
               </svg>
 
-              {/* Center Avatar + Contact Name */}
               <div
                 style={{
                   display: "flex",
@@ -217,21 +233,19 @@ export const Scene3FrostedMessage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Right spacer for optical centering */}
               <div style={{ width: 36 }} />
             </div>
 
-            {/* Live Message Thread */}
+            {/* Live Message Thread with Kinetic Word-by-Word Typography */}
             <div
               style={{
                 flex: 1,
                 padding: "36px 40px",
                 display: "flex",
                 flexDirection: "column",
-                gap: 28,
+                gap: 32,
               }}
             >
-              {/* Centered timestamp divider */}
               <div
                 style={{
                   textAlign: "center",
@@ -267,16 +281,18 @@ export const Scene3FrostedMessage: React.FC = () => {
                 const bubbleSpring = spring({
                   frame: frame - enterFrame,
                   fps,
-                  config: { damping: 14, stiffness: 210, mass: 0.7 },
+                  config: { damping: 16, stiffness: 220, mass: 0.7 },
                 });
 
                 const reactionFrame =
-                  enterFrame + Math.round((msg.reactionDelaySec ?? 0.45) * fps);
+                  enterFrame + Math.round((msg.reactionDelaySec ?? 0.65) * fps);
                 const reactionSpring = spring({
                   frame: frame - reactionFrame,
                   fps,
                   config: SPRINGS.bouncy,
                 });
+
+                const words = msg.text.split(" ");
 
                 return (
                   <div
@@ -291,28 +307,74 @@ export const Scene3FrostedMessage: React.FC = () => {
                     <div
                       style={{
                         position: "relative",
-                        maxWidth: "78%",
-                        padding: "22px 30px",
+                        maxWidth: "82%",
+                        padding: "24px 30px",
                         borderRadius: 32,
                         borderBottomRightRadius: isSent ? 10 : 32,
                         borderBottomLeftRadius: isSent ? 32 : 10,
                         background: isSent
                           ? COLORS.imessageBlue
-                          : "rgba(255, 255, 255, 0.84)",
+                          : "rgba(255, 255, 255, 0.88)",
                         color: isSent ? "#FFFFFF" : "#14181F",
-                        fontSize: 34,
+                        fontSize: 35,
                         fontWeight: 600,
-                        lineHeight: 1.25,
-                        letterSpacing: "-0.015em",
+                        lineHeight: 1.28,
+                        letterSpacing: "-0.02em",
                         boxShadow: isSent
-                          ? "0 14px 32px rgba(10, 132, 255, 0.34)"
-                          : "0 12px 28px rgba(15, 28, 42, 0.14)",
+                          ? "0 16px 36px rgba(10, 132, 255, 0.36)"
+                          : "0 14px 32px rgba(15, 28, 42, 0.16)",
                         opacity: interpolate(bubbleSpring, [0, 1], [0, 1]),
-                        transform: `translateY(${interpolate(bubbleSpring, [0, 1], [28, 0])}px) scale(${interpolate(bubbleSpring, [0, 1], [0.86, 1])})`,
+                        transform: `translateY(${interpolate(bubbleSpring, [0, 1], [28, 0])}px) scale(${interpolate(bubbleSpring, [0, 1], [0.88, 1])})`,
                         transformOrigin: isSent ? "bottom right" : "bottom left",
                       }}
                     >
-                      {msg.text}
+                      {/* Word-by-word kinetic baseline mask stagger synced to vocal cadence */}
+                      <div
+                        style={{
+                          display: "flex",
+                          flexWrap: "wrap",
+                          columnGap: 10,
+                          rowGap: 4,
+                        }}
+                      >
+                        {words.map((word, wIdx) => {
+                          const wordDelay = wIdx * 0.22;
+                          const wordDt = t - (msg.enterSec + wordDelay);
+                          const wP = springStep(wordDt, WORD_STAGGER_SPRING);
+                          const isEmphasis = EMPHASIS_WORDS.has(
+                            word.toLowerCase().replace(/[^a-z]/g, "")
+                          );
+                          const visible = wordDt >= -0.02;
+
+                          return (
+                            <span
+                              key={wIdx}
+                              style={{
+                                display: "inline-block",
+                                overflow: "hidden",
+                                verticalAlign: "bottom",
+                              }}
+                            >
+                              <span
+                                style={{
+                                  display: "inline-block",
+                                  fontWeight: isEmphasis ? 800 : 600,
+                                  fontStyle: isEmphasis ? "italic" : "normal",
+                                  color: isEmphasis
+                                    ? isSent
+                                      ? COLORS.skyHighlight
+                                      : COLORS.blushDeep
+                                    : "inherit",
+                                  opacity: visible ? clamp01(wP * 1.4) : 0,
+                                  transform: `translateY(${((1 - wP) * 34).toFixed(1)}px) scale(${(0.92 + wP * 0.08).toFixed(4)})`,
+                                }}
+                              >
+                                {word}
+                              </span>
+                            </span>
+                          );
+                        })}
+                      </div>
 
                       {/* Tapback emoji reaction pill */}
                       {msg.reaction && frame >= reactionFrame && (
@@ -324,7 +386,7 @@ export const Scene3FrostedMessage: React.FC = () => {
                             width: 48,
                             height: 48,
                             borderRadius: 999,
-                            background: "rgba(255,255,255,0.95)",
+                            background: "rgba(255,255,255,0.96)",
                             boxShadow: "0 8px 18px rgba(0,0,0,0.18)",
                             display: "flex",
                             alignItems: "center",

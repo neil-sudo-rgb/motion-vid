@@ -24,26 +24,6 @@ export type ChatBubbleData = {
   readonly timeLabel?: string;
 };
 
-export type KineticWordHit = {
-  readonly text: string;
-  readonly startSec: number;
-  readonly color: string;
-  readonly size: number;
-  readonly rotateDeg: number;
-  readonly xOffset: number;
-  readonly yOffset: number;
-};
-
-export type RibbonLine = {
-  readonly text: string;
-  readonly highlightWord: string;
-  readonly enterSec: number;
-  readonly angleDeg: number;
-  readonly bgColor: string;
-  readonly textColor: string;
-  readonly accentColor: string;
-};
-
 /**
  * Locked audio & metadata for "the cure" — Olivia Rodrigo.
  * Audio clip `the-cure.mp3` (60s) starts at 20.0s ("It's not enough" swell)
@@ -66,23 +46,31 @@ export const TRACK_CONFIG = {
   fallbackBpm: 112,
 } as const;
 
-export const TRANSITION_FRAMES = 18; // 0.30s @ 60fps
+export const HYPER_SEAM_FRAMES = {
+  s1ToS2ZoomPush: 22,
+  s2ToS3CurveUp: 20,
+  s3ToS4CurveLeft: 20,
+  s4ToS5ZoomPull: 22,
+} as const;
 
 export const SCENE_DURATIONS_FRAMES = {
-  scene1WrappedIntro: 306,   // 5.10s (audio 20.00s -> 25.10s)
-  scene2SpotifyLyrics: 474,  // 7.90s (audio 24.80s -> 32.70s)
-  scene3FrostedMessage: 414, // 6.90s (audio 32.40s -> 39.30s)
-  scene4KineticRibbons: 720, // 12.00s (audio 39.00s -> 51.00s)
-  scene5ChromaticOutro: 360, // 6.00s (audio 50.70s -> 56.70s)
+  scene1DynamicIsland: 310,  // starts 0.00s  (audio 20.00s) -> Scene 2 starts at frame 288 (4.80s / audio 24.80s)
+  scene2SpotifyLyrics: 476,  // starts 4.80s  (audio 24.80s) -> Scene 3 starts at frame 744 (12.40s / audio 32.40s)
+  scene3FrostedMessage: 416, // starts 12.40s (audio 32.40s) -> Scene 4 starts at frame 1140 (19.00s / audio 39.00s)
+  scene4Kinetic3D: 724,      // starts 19.00s (audio 39.00s) -> Scene 5 starts at frame 1842 (30.70s / audio 50.70s)
+  scene5AlbumOutro: 360,     // starts 30.70s (audio 50.70s) -> Ends at frame 2202 (36.70s / audio 56.70s)
 } as const;
 
 export const TOTAL_DURATION_FRAMES =
-  SCENE_DURATIONS_FRAMES.scene1WrappedIntro +
+  SCENE_DURATIONS_FRAMES.scene1DynamicIsland +
   SCENE_DURATIONS_FRAMES.scene2SpotifyLyrics +
   SCENE_DURATIONS_FRAMES.scene3FrostedMessage +
-  SCENE_DURATIONS_FRAMES.scene4KineticRibbons +
-  SCENE_DURATIONS_FRAMES.scene5ChromaticOutro -
-  TRANSITION_FRAMES * 4; // 2202 frames = 36.70s @ 60fps
+  SCENE_DURATIONS_FRAMES.scene4Kinetic3D +
+  SCENE_DURATIONS_FRAMES.scene5AlbumOutro -
+  (HYPER_SEAM_FRAMES.s1ToS2ZoomPush +
+    HYPER_SEAM_FRAMES.s2ToS3CurveUp +
+    HYPER_SEAM_FRAMES.s3ToS4CurveLeft +
+    HYPER_SEAM_FRAMES.s4ToS5ZoomPull); // Exact 2202 frames = 36.70s @ 60fps
 
 /**
  * Scene 2 — Spotify Live Lyrics Card 3D
@@ -164,131 +152,11 @@ export const CHAT_MESSAGES: readonly ChatBubbleData[] = [
 ];
 
 /**
- * Scene 4 — Act 4A Wave 1 (local 0.0s - 3.45s = audio 39.0s - 42.45s)
- * "And it feels like medication"
- */
-export const KINETIC_WAVE_1: readonly KineticWordHit[] = [
-  {
-    text: "AND IT",
-    startSec: 0.25,
-    color: "#141518",
-    size: 94,
-    rotateDeg: -4,
-    xOffset: -145,
-    yOffset: -235,
-  },
-  {
-    text: "FEELS",
-    startSec: 0.85,
-    color: "#5C91B8",
-    size: 122,
-    rotateDeg: 3,
-    xOffset: 95,
-    yOffset: -105,
-  },
-  {
-    text: "LIKE",
-    startSec: 1.35,
-    color: "#D86A89",
-    size: 116,
-    rotateDeg: -3,
-    xOffset: -155,
-    yOffset: 45,
-  },
-  {
-    text: "MEDICATION",
-    startSec: 1.85,
-    color: "#141518",
-    size: 88,
-    rotateDeg: 2,
-    xOffset: 0,
-    yOffset: 205,
-  },
-];
-
-/**
- * Scene 4 — Act 4A Wave 2 (local 3.45s - 6.65s = audio 42.45s - 45.65s)
- * "And it's good for me I'm sure"
- */
-export const KINETIC_WAVE_2: readonly KineticWordHit[] = [
-  {
-    text: "AND IT'S",
-    startSec: 3.55,
-    color: "#5C91B8",
-    size: 88,
-    rotateDeg: 3,
-    xOffset: 105,
-    yOffset: -240,
-  },
-  {
-    text: "GOOD",
-    startSec: 4.15,
-    color: "#141518",
-    size: 132,
-    rotateDeg: -4,
-    xOffset: -85,
-    yOffset: -105,
-  },
-  {
-    text: "FOR ME",
-    startSec: 4.75,
-    color: "#D86A89",
-    size: 102,
-    rotateDeg: 2.5,
-    xOffset: 85,
-    yOffset: 55,
-  },
-  {
-    text: "I'M SURE",
-    startSec: 5.35,
-    color: "#141518",
-    size: 108,
-    rotateDeg: -2,
-    xOffset: 0,
-    yOffset: 215,
-  },
-];
-
-/**
- * Scene 4 — Act 4B Diagonal Tilted Editorial Ribbons (local 6.65s - 12.0s = audio 45.65s - 51.0s)
- * "But it don't matter how your love feels anymore"
- */
-export const TILTED_RIBBONS: readonly RibbonLine[] = [
-  {
-    text: "But it don't matter",
-    highlightWord: "matter",
-    enterSec: 6.75,
-    angleDeg: -5.2,
-    bgColor: "#141518",
-    textColor: "#F7F4EF",
-    accentColor: "#C6EE74",
-  },
-  {
-    text: "how your love feels",
-    highlightWord: "love feels",
-    enterSec: 8.2,
-    angleDeg: 3.6,
-    bgColor: "#4E83A8",
-    textColor: "#FFFFFF",
-    accentColor: "#F3A9BC",
-  },
-  {
-    text: "anymore",
-    highlightWord: "anymore",
-    enterSec: 9.85,
-    angleDeg: -3.2,
-    bgColor: "#141518",
-    textColor: "#F7F4EF",
-    accentColor: "#B7A6F6",
-  },
-];
-
-/**
- * Scene 5 — Dark Chromatic Glow Outro (local 0.00s = audio 50.70s)
+ * Scene 5 — Olivia Rodrigo Album-Palette Kinetic Outro (local 0.00s = audio 50.70s)
  * "It'll never be the cure" — CLEAN, NO WATERMARK/CREDIT
  */
 export const OUTRO_CONTENT = {
-  leadLine: "It'll never be",
+  leadWords: ["It'll", "never", "be"] as readonly string[],
   climaxTitle: "the cure",
   subtitle: "Olivia Rodrigo",
 } as const;

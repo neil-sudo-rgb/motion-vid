@@ -1,10 +1,7 @@
 import React from "react";
 import {
   AbsoluteFill,
-  Easing,
   Img,
-  interpolate,
-  spring,
   staticFile,
   useCurrentFrame,
   useVideoConfig,
@@ -12,7 +9,13 @@ import {
 import { useBeatPulse } from "../components/AudioPulse";
 import { Camera3D } from "../components/Camera3D";
 import { SPOTIFY_LYRICS_LINES, TRACK_CONFIG } from "../config/lyrics";
-import { COLORS, FONTS, SPRINGS } from "../config/theme";
+import { COLORS, FONTS } from "../config/theme";
+import { clamp01, expoOut, springChain, springStep } from "../utils/springs";
+
+const TRACK_SPRING = { stiffness: 130, damping: 21, mass: 1 };
+const WORD_SPRING = { stiffness: 280, damping: 24, mass: 0.8 };
+
+const POWER_WORDS = new Set(["head", "poison", "heart", "doubt"]);
 
 const SpotifyMark: React.FC<{ readonly size?: number }> = ({ size = 44 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -38,59 +41,69 @@ const SpotifyMark: React.FC<{ readonly size?: number }> = ({ size = 44 }) => (
   </svg>
 );
 
+/**
+ * Scene 2 (0:05 - 0:12.6): Glossy Sky-Blue Spotify Live Lyrics Card
+ * Upgraded with:
+ * - Intentional progressive Zoom-In & Active 3D Camera Tracking onto each active lyric row (zero idle wobble).
+ * - Kinetic Typography baseline mask-rise + word-by-word spring punch & power-word emphasis.
+ */
 export const Scene2SpotifyLyrics: React.FC = () => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps } = useVideoConfig();
   const t = frame / fps;
-  const totalSec = durationInFrames / fps;
   const beat = useBeatPulse();
 
-  // Entrance pop of the glossy Spotify Lyrics Card (inspired by Sabrina Carpenter - Espresso)
-  const cardEnter = spring({
-    frame,
-    fps,
-    config: SPRINGS.smooth,
-  });
+  // Dynamic camera tracking targets locked directly to each of the 4 lyric rows as they activate
+  const lineTimes = SPOTIFY_LYRICS_LINES.map((l) => l.words[0].startSec);
 
-  // Smooth 3D camera path interpolated cleanly across the 4 lyric lines
-  const lineStartTimes = SPOTIFY_LYRICS_LINES.map((l) => l.words[0].startSec);
-  const camKeyframes = [0, ...lineStartTimes, totalSec];
+  const camScale =
+    springChain(t, 1.03, [
+      { at: lineTimes[0], to: 1.16, params: TRACK_SPRING },
+      { at: lineTimes[1], to: 1.24, params: TRACK_SPRING },
+      { at: lineTimes[2], to: 1.28, params: TRACK_SPRING },
+      { at: lineTimes[3], to: 1.34, params: TRACK_SPRING },
+    ]) +
+    beat * 0.014;
 
-  const camX = interpolate(
-    t,
-    camKeyframes,
-    [0, ...SPOTIFY_LYRICS_LINES.map((l) => l.camX), 0],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-  );
-  const camY = interpolate(
-    t,
-    camKeyframes,
-    [20, ...SPOTIFY_LYRICS_LINES.map((l) => l.camY), -40],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-  );
-  const camRotateY = interpolate(
-    t,
-    camKeyframes,
-    [0, ...SPOTIFY_LYRICS_LINES.map((l) => l.camRotateY), 2],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-  );
-  const camScaleBase = interpolate(
-    t,
-    camKeyframes,
-    [0.92, ...SPOTIFY_LYRICS_LINES.map((l) => l.camScale), 1.05],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-  );
-  const camRotateX = interpolate(t, [0, totalSec * 0.5, totalSec], [4, -2.5, 3], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
+  // Pan camera vertically & horizontally to keep the currently sung lyric row framed with cinematic tension
+  const camX = springChain(t, 0, [
+    { at: lineTimes[0], to: 36, params: TRACK_SPRING },
+    { at: lineTimes[1], to: -42, params: TRACK_SPRING },
+    { at: lineTimes[2], to: 44, params: TRACK_SPRING },
+    { at: lineTimes[3], to: -18, params: TRACK_SPRING },
+  ]);
 
-  const enterScale = interpolate(cardEnter, [0, 1], [0.84, 1]);
-  const enterY = interpolate(cardEnter, [0, 1], [90, 0]);
+  const camY = springChain(t, 30, [
+    { at: lineTimes[0], to: 68, params: TRACK_SPRING },
+    { at: lineTimes[1], to: 14, params: TRACK_SPRING },
+    { at: lineTimes[2], to: -56, params: TRACK_SPRING },
+    { at: lineTimes[3], to: -115, params: TRACK_SPRING },
+  ]);
+
+  const camRotateY = springChain(t, 0, [
+    { at: lineTimes[0], to: -8, params: TRACK_SPRING },
+    { at: lineTimes[1], to: 7.5, params: TRACK_SPRING },
+    { at: lineTimes[2], to: -7, params: TRACK_SPRING },
+    { at: lineTimes[3], to: 4.5, params: TRACK_SPRING },
+  ]);
+
+  const camRotateX = springChain(t, 3, [
+    { at: lineTimes[0], to: 2, params: TRACK_SPRING },
+    { at: lineTimes[1], to: -1.5, params: TRACK_SPRING },
+    { at: lineTimes[2], to: -3, params: TRACK_SPRING },
+    { at: lineTimes[3], to: 2.5, params: TRACK_SPRING },
+  ]);
+
+  const camRotateZ = springChain(t, 0, [
+    { at: lineTimes[0], to: -1.6, params: TRACK_SPRING },
+    { at: lineTimes[1], to: 1.5, params: TRACK_SPRING },
+    { at: lineTimes[2], to: -1.4, params: TRACK_SPRING },
+    { at: lineTimes[3], to: 1.1, params: TRACK_SPRING },
+  ]);
 
   return (
     <AbsoluteFill style={{ backgroundColor: COLORS.lightCanvas }}>
-      {/* Soft pastel sky-blue & blush-pink ambient aura orbs extracted from cover art */}
+      {/* Soft pastel sky-blue & blush-pink ambient aura orbs moving with camera parallax */}
       <div
         style={{
           position: "absolute",
@@ -99,9 +112,10 @@ export const Scene2SpotifyLyrics: React.FC = () => {
           width: 760,
           height: 760,
           borderRadius: 999,
-          background: `radial-gradient(circle, rgba(169,202,220,0.52) 0%, transparent 70%)`,
+          background:
+            "radial-gradient(circle, rgba(169,202,220,0.52) 0%, transparent 70%)",
           filter: "blur(40px)",
-          transform: `translate(${Math.sin(t * 0.8) * 30}px, ${Math.cos(t * 0.6) * 24}px)`,
+          transform: `translate(${(camX * 0.4).toFixed(1)}px, ${(camY * 0.3).toFixed(1)}px)`,
         }}
       />
       <div
@@ -112,20 +126,22 @@ export const Scene2SpotifyLyrics: React.FC = () => {
           width: 720,
           height: 720,
           borderRadius: 999,
-          background: `radial-gradient(circle, rgba(243,169,188,0.42) 0%, transparent 70%)`,
+          background:
+            "radial-gradient(circle, rgba(243,169,188,0.44) 0%, transparent 70%)",
           filter: "blur(44px)",
-          transform: `translate(${Math.cos(t * 0.7) * -28}px, ${Math.sin(t * 0.9) * 24}px)`,
+          transform: `translate(${(-camX * 0.35).toFixed(1)}px, ${(-camY * 0.35).toFixed(1)}px)`,
         }}
       />
 
+      {/* Camera3D with drift=0 (Hyperframes motion-doctrine: zero idle wobble, pure intentional tracking) */}
       <Camera3D
         x={camX}
-        y={camY + enterY}
-        scale={camScaleBase * enterScale + beat * 0.015}
+        y={camY}
+        scale={camScale}
         rotateX={camRotateX}
         rotateY={camRotateY}
-        rotateZ={Math.sin(t * 0.85) * 1.4}
-        drift={0.85}
+        rotateZ={camRotateZ}
+        drift={0}
       >
         <AbsoluteFill
           style={{
@@ -138,7 +154,7 @@ export const Scene2SpotifyLyrics: React.FC = () => {
           <div
             style={{
               width: 840,
-              padding: "56px 56px 50px 56px",
+              padding: "54px 56px 48px 56px",
               borderRadius: 68,
               background: `linear-gradient(155deg, ${COLORS.skyCardTop} 0%, ${COLORS.skyCardBottom} 100%)`,
               boxShadow:
@@ -147,10 +163,10 @@ export const Scene2SpotifyLyrics: React.FC = () => {
               fontFamily: FONTS.ui,
               display: "flex",
               flexDirection: "column",
-              gap: 44,
+              gap: 42,
             }}
           >
-            {/* Card Header: Cover Art + Track Info + Live Mini Equalizer */}
+            {/* Card Header: Cover Art + Track Info + Live Audio-Reactive Bars */}
             <div
               style={{
                 display: "flex",
@@ -194,7 +210,6 @@ export const Scene2SpotifyLyrics: React.FC = () => {
                 </div>
               </div>
 
-              {/* Audio-reactive mini equalizer bars */}
               <div
                 style={{
                   display: "flex",
@@ -206,12 +221,12 @@ export const Scene2SpotifyLyrics: React.FC = () => {
               >
                 {[0, 1, 2, 3].map((barIdx) => {
                   const wave =
-                    0.35 +
-                    0.65 *
-                      Math.abs(Math.sin(t * (5.2 + barIdx * 1.1) + barIdx));
+                    0.3 +
+                    0.7 *
+                      Math.abs(Math.sin(t * (5.8 + barIdx * 1.15) + barIdx));
                   const barHeight = Math.max(
                     8,
-                    (wave * 0.65 + beat * 0.45) * 34
+                    (wave * 0.55 + beat * 0.55) * 34
                   );
                   return (
                     <div
@@ -228,7 +243,7 @@ export const Scene2SpotifyLyrics: React.FC = () => {
               </div>
             </div>
 
-            {/* Word-by-Word Highlighted Lyrics Block */}
+            {/* Kinetic Word-by-Word Lyrics Block with Masked Baseline Rise & Spring Pop */}
             <div
               style={{
                 display: "flex",
@@ -237,65 +252,99 @@ export const Scene2SpotifyLyrics: React.FC = () => {
                 padding: "8px 0",
               }}
             >
-              {SPOTIFY_LYRICS_LINES.map((line, lineIdx) => (
-                <div
-                  key={lineIdx}
-                  style={{
-                    display: "flex",
-                    flexWrap: "wrap",
-                    columnGap: 16,
-                    rowGap: 6,
-                    lineHeight: 1.16,
-                  }}
-                >
-                  {line.words.map((w, wordIdx) => {
-                    const wordProgress = interpolate(
-                      t,
-                      [w.startSec, w.startSec + 0.16],
-                      [0, 1],
-                      {
-                        extrapolateLeft: "clamp",
-                        extrapolateRight: "clamp",
-                        easing: Easing.bezier(0.16, 1, 0.3, 1),
-                      }
-                    );
-                    const isCurrent = t >= w.startSec && t <= w.endSec + 0.12;
-                    const liftY = interpolate(wordProgress, [0, 1], [6, 0]);
-                    const popScale = isCurrent ? 1.035 : 1;
+              {SPOTIFY_LYRICS_LINES.map((line, lineIdx) => {
+                const lineStart = line.words[0].startSec;
+                const lineEnd = line.words[line.words.length - 1].endSec;
+                const isActiveLine = t >= lineStart - 0.08 && t <= lineEnd + 0.15;
 
-                    return (
-                      <span
-                        key={wordIdx}
-                        style={{
-                          display: "inline-block",
-                          fontSize: 52,
-                          fontWeight: 800,
-                          letterSpacing: "-0.03em",
-                          color:
-                            wordProgress > 0.05
-                              ? `rgba(255, 255, 255, ${interpolate(wordProgress, [0, 1], [0.35, 1])})`
-                              : "rgba(18, 30, 44, 0.36)",
-                          transform: `translateY(${liftY}px) scale(${popScale})`,
-                          textShadow: isCurrent
-                            ? "0 6px 26px rgba(255,255,255,0.45)"
-                            : "none",
-                        }}
-                      >
-                        {w.text}
-                      </span>
-                    );
-                  })}
-                </div>
-              ))}
+                // Subtle kinetic row shift: active line rises forward crisp, inactive rows stay calm
+                const lineEntrance = springStep(
+                  t - Math.max(0, lineIdx * 0.08),
+                  { stiffness: 220, damping: 26 }
+                );
+                const rowMaskY = (1 - clamp01(lineEntrance)) * 54;
+
+                return (
+                  <div
+                    key={lineIdx}
+                    style={{
+                      overflow: "hidden",
+                      padding: "4px 2px",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        columnGap: 16,
+                        rowGap: 6,
+                        lineHeight: 1.16,
+                        transform: `translateY(${rowMaskY.toFixed(1)}px) scale(${isActiveLine ? 1.02 : 0.985})`,
+                        transformOrigin: "left center",
+                      }}
+                    >
+                      {line.words.map((w, wordIdx) => {
+                        const dt = t - w.startSec;
+                        const hitP = springStep(dt, WORD_SPRING);
+                        const activeEase = expoOut(clamp01(dt / 0.18));
+                        const isPower = POWER_WORDS.has(w.text.toLowerCase());
+                        const isCurrent =
+                          t >= w.startSec && t <= w.endSec + 0.12;
+
+                        // Kinetic rise + spring scale overshoot right when word hits vocal
+                        const kineticY =
+                          dt > 0 ? (1 - hitP) * 14 : 0;
+                        const kineticScale =
+                          dt > 0
+                            ? 1 +
+                              (hitP - 1) * 0.16 +
+                              (isCurrent && isPower ? 0.065 : isCurrent ? 0.035 : 0)
+                            : 1;
+
+                        const textColor =
+                          activeEase > 0.04
+                            ? isPower && dt > 0
+                              ? COLORS.skyHighlight
+                              : `rgba(255, 255, 255, ${(0.35 + activeEase * 0.65).toFixed(3)})`
+                            : "rgba(18, 30, 44, 0.36)";
+
+                        return (
+                          <span
+                            key={wordIdx}
+                            style={{
+                              display: "inline-block",
+                              fontSize: 54,
+                              fontWeight: 800,
+                              fontStyle:
+                                isPower && dt > 0 ? "italic" : "normal",
+                              letterSpacing: isPower ? "-0.035em" : "-0.028em",
+                              color: textColor,
+                              transform: `translateY(${kineticY.toFixed(1)}px) scale(${kineticScale.toFixed(4)})`,
+                              transformOrigin: "bottom center",
+                              textShadow: isCurrent
+                                ? isPower
+                                  ? "0 6px 32px rgba(243, 169, 188, 0.65)"
+                                  : "0 6px 24px rgba(255, 255, 255, 0.45)"
+                                : "none",
+                            }}
+                          >
+                            {w.text}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
 
-            {/* Card Footer: Spotify Mark + Wordmark */}
+            {/* Card Footer */}
             <div
               style={{
                 display: "flex",
                 alignItems: "center",
                 gap: 14,
-                paddingTop: 6,
+                paddingTop: 4,
               }}
             >
               <SpotifyMark size={44} />
