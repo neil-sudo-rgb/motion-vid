@@ -1,10 +1,16 @@
 import { loadFont as loadGeist } from "@remotion/google-fonts/Geist";
+import { loadFont as loadInter } from "@remotion/google-fonts/Inter";
 import { loadFont as loadPlusJakarta } from "@remotion/google-fonts/PlusJakartaSans";
 import { loadFont as loadSyne } from "@remotion/google-fonts/Syne";
 import { loadFont as loadInstrumentSerif } from "@remotion/google-fonts/InstrumentSerif";
 
 const geist = loadGeist("normal", {
   weights: ["400", "500", "600", "700"],
+  subsets: ["latin"],
+});
+
+const inter = loadInter("normal", {
+  weights: ["400", "500", "600", "700", "800"],
   subsets: ["latin"],
 });
 
@@ -18,6 +24,11 @@ const syne = loadSyne("normal", {
   subsets: ["latin"],
 });
 
+const instrumentSerifRegular = loadInstrumentSerif("normal", {
+  weights: ["400"],
+  subsets: ["latin"],
+});
+
 const instrumentSerifItalic = loadInstrumentSerif("italic", {
   weights: ["400"],
   subsets: ["latin"],
@@ -27,6 +38,8 @@ export const FONTS = {
   geist: geist.fontFamily,
   ui: jakarta.fontFamily,
   display: syne.fontFamily,
+  appleSans: `"SF Pro Display", "SF Pro Text", -apple-system, ${inter.fontFamily}, sans-serif`,
+  serifRegular: instrumentSerifRegular.fontFamily,
   serifItalic: instrumentSerifItalic.fontFamily,
 } as const;
 

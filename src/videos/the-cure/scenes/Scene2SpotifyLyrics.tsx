@@ -6,11 +6,11 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { useBeatPulse } from "../components/AudioPulse";
-import { Camera3D } from "../components/Camera3D";
+import { useBeatPulse } from "../../../components/AudioPulse";
+import { Camera3D } from "../../../components/Camera3D";
 import { SPOTIFY_LYRICS_LINES, TRACK_CONFIG } from "../config/lyrics";
-import { COLORS, FONTS } from "../config/theme";
-import { clamp01, expoOut, springChain, springStep } from "../utils/springs";
+import { COLORS, FONTS } from "../../../config/theme";
+import { clamp01, expoOut, springChain, springStep } from "../../../utils/springs";
 
 const TRACK_SPRING = { stiffness: 130, damping: 21, mass: 1 };
 const WORD_SPRING = { stiffness: 280, damping: 24, mass: 0.8 };

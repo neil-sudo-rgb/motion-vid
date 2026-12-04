@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
-import { useBeatPulse } from "../components/AudioPulse";
-import { COLORS, FONTS } from "../config/theme";
+import { useBeatPulse } from "../../../components/AudioPulse";
+import { COLORS, FONTS } from "../../../config/theme";
 import {
   clamp01,
   expoOut,
@@ -9,7 +9,7 @@ import {
   power4In,
   power4Out,
   springChain,
-} from "../utils/springs";
+} from "../../../utils/springs";
 
 type BeatMode = "waterfall-entry" | "waterfall-cut" | "zoom-push";
 

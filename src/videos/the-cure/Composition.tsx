@@ -2,18 +2,18 @@ import React from "react";
 import { Audio } from "@remotion/media";
 import { TransitionSeries, linearTiming } from "@remotion/transitions";
 import { AbsoluteFill, interpolate, staticFile, useVideoConfig } from "remotion";
-import { BeatPulseProvider } from "./components/AudioPulse";
-import { FilmGrain } from "./components/FilmGrain";
+import { BeatPulseProvider } from "../../components/AudioPulse";
+import { FilmGrain } from "../../components/FilmGrain";
 import {
   hyperCutTheCurve,
   hyperZoomThrough,
-} from "./components/HyperframesTransitions";
+} from "../../components/HyperframesTransitions";
 import {
   HYPER_SEAM_FRAMES,
   SCENE_DURATIONS_FRAMES,
   TRACK_CONFIG,
 } from "./config/lyrics";
-import { COLORS } from "./config/theme";
+import { COLORS } from "../../config/theme";
 import { Scene1DynamicIsland } from "./scenes/Scene1DynamicIsland";
 import { Scene2SpotifyLyrics } from "./scenes/Scene2SpotifyLyrics";
 import { Scene3FrostedMessage } from "./scenes/Scene3FrostedMessage";

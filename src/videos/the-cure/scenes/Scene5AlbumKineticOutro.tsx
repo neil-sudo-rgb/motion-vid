@@ -5,10 +5,10 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { useBeatPulse } from "../components/AudioPulse";
+import { useBeatPulse } from "../../../components/AudioPulse";
 import { OUTRO_CONTENT } from "../config/lyrics";
-import { COLORS, FONTS } from "../config/theme";
-import { clamp01, expoOut, power4Out, springStep } from "../utils/springs";
+import { COLORS, FONTS } from "../../../config/theme";
+import { clamp01, expoOut, power4Out, springStep } from "../../../utils/springs";
 
 /**
  * Scene 5 (0:30.7 - 0:36.7): Olivia Rodrigo "the cure" Album-Palette Kinetic Outro.

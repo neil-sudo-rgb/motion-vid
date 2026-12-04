@@ -8,11 +8,11 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { useBeatPulse } from "../components/AudioPulse";
-import { Camera3D } from "../components/Camera3D";
+import { useBeatPulse } from "../../../components/AudioPulse";
+import { Camera3D } from "../../../components/Camera3D";
 import { CHAT_MESSAGES, TRACK_CONFIG } from "../config/lyrics";
-import { COLORS, FONTS, SPRINGS } from "../config/theme";
-import { clamp01, springChain, springStep } from "../utils/springs";
+import { COLORS, FONTS, SPRINGS } from "../../../config/theme";
+import { clamp01, springChain, springStep } from "../../../utils/springs";
 
 const CAM_TRACK_SPRING = { stiffness: 120, damping: 21, mass: 1 };
 const WORD_STAGGER_SPRING = { stiffness: 300, damping: 26, mass: 0.8 };

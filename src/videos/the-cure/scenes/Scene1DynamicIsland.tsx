@@ -7,14 +7,14 @@ import {
   useVideoConfig,
 } from "remotion";
 import { TRACK_CONFIG } from "../config/lyrics";
-import { COLORS, FONTS } from "../config/theme";
+import { COLORS, FONTS } from "../../../config/theme";
 import {
   clamp01,
   critPressPulse,
   morphPolygonPoints,
   springChain,
   springStep,
-} from "../utils/springs";
+} from "../../../utils/springs";
 
 // Closed-form spring presets (zeta >= 0.86 — tiny overshoot at most, NEVER bouncy)
 const MORPH_SPRING = { stiffness: 185, damping: 24.5, mass: 1 }; // zeta ~0.90
