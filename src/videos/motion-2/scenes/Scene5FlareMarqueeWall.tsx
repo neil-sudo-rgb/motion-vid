@@ -12,36 +12,37 @@ import { MOTION_2_PALETTE } from "../config";
 const MARQUEE_ROWS = [0, 1, 2, 3, 4, 5, 6] as const;
 
 /**
- * Scene 5 (30.35s - 34.35s, 240f) — Infinite Kinetic Marquee Wall -> Stillness-Before-Climax -> Anamorphic Flare Cut.
+ * Scene 5 (Global 31.75s - 35.60s, 231f) — Infinite Kinetic Marquee Wall -> Stillness-Before-Climax -> Anamorphic Flare Cut.
  * Audio covered:
- *   - 0.00-2.85s (global 30.35-33.20s): "I never know what to think about..."
- *   - 2.85-3.45s (global 33.20-33.80s): 0.55s Stillness-Before-Climax (`motion-doctrine` dramatic comma)
- *   - 3.45-4.00s (global 33.80-34.35s): Horizontal Anamorphic Optical Flare (`evalAnamorphicFlareCut`) launching Scene 6 climax
+ *   - Local 0.35-3.25s (global 32.10-35.00s): "I never know what to think about"
+ *   - Local 3.25-3.60s (global 35.00-35.35s): 0.35s Stillness-Before-Climax (`motion-doctrine` dramatic comma)
+ *   - Local 3.55-3.85s (global 35.30-35.60s): Horizontal Anamorphic Optical Flare (`evalAnamorphicFlareCut`) into Matty's 35.60s climax
  */
 export const Scene5FlareMarqueeWall: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps;
 
-  // Stillness-before-climax window: smoothly dims marquee & holds quiet tension from 2.85s -> 3.45s
-  const stillnessDim = clamp01((t - 2.75) / 0.35);
-  const effectiveMarqueeFrame = Math.min(frame, Math.round(2.95 * fps));
+  // Stillness-before-climax window: smoothly dims marquee & holds quiet tension from 3.15s -> 3.55s
+  const stillnessDim = clamp01((t - 3.1) / 0.25);
+  const effectiveMarqueeFrame = Math.min(frame, Math.round(3.25 * fps));
 
-  // Center punchline card entrance + progressive wavy underline (`evalTrimPathProgress`)
-  const cardEnter = springStep((frame - 6) / fps, {
+  // Center punchline card enters on "I never know" (local 0.30s = global 32.05s)
+  const cardEnter = springStep((frame - Math.round(0.25 * fps)) / fps, {
     damping: 18,
-    stiffness: 200,
+    stiffness: 220,
     mass: 0.85,
   });
-  const underlineProgress = evalTrimPathProgress(frame, Math.round(1.15 * fps), 30);
+  // Progressive wavy underline draws right on "think about" (local 2.15s = global 33.90s)
+  const underlineProgress = evalTrimPathProgress(frame, Math.round(2.15 * fps), 28);
 
-  // Horizontal Anamorphic Optical Flare peaking at 3.68s (frame 221) right into Seam 5->6
-  const flarePeakFrame = Math.round(3.68 * fps);
-  const flare = evalAnamorphicFlareCut(frame, flarePeakFrame, 16);
+  // Horizontal Anamorphic Optical Flare peaking at 3.65s (frame 219 = global 35.40s) right across Seam 5->6
+  const flarePeakFrame = Math.round(3.65 * fps);
+  const flare = evalAnamorphicFlareCut(frame, flarePeakFrame, 13);
 
   // Subtle quiet spotlight text during stillness comma ("...")
   const silenceHoldOpacity =
-    clamp01((t - 2.9) / 0.18) * clamp01(1 - (t - 3.52) / 0.16);
+    clamp01((t - 3.2) / 0.14) * clamp01(1 - (t - 3.55) / 0.12);
 
   return (
     <AbsoluteFill

@@ -16,13 +16,13 @@ import { MOTION_2_PALETTE } from "../config";
 const CLIMAX_CHARS = Array.from("I think about you");
 
 /**
- * Scene 6 (33.90s - 38.07s, 250f) — Climax 2.5D Z-Depth Parallax + 180° Camera Roll + Handwriting Outro.
+ * Scene 6 (Global 35.30s - 38.07s, 166f) — Climax 2.5D Z-Depth Parallax + 180° Camera Roll + Handwriting Outro.
  * Audio covered:
- *   - 0.00-2.40s (global 33.90-36.30s): "I think about you" (Matty Healy) + "(Don't let go)"
- *   - 2.40-4.17s (global 36.30-38.07s): "About you (Don't let go)" handwritten SVG stroke outro
+ *   - Local 0.30-1.65s (global 35.60-36.95s): Matty Healy "I think about you"
+ *   - Local 1.65-2.77s (global 36.95-38.07s): "About you" / "(Don't let go)" 180° roll & handwritten outro
  *
  * Sign discipline (`cut-the-curve` Inverse Zoom-Through):
- *   Arrives composed at scale >= 1 during Seam 5->6 (first 27 frames) — zero grow-from-small fighting!
+ *   Arrives composed at scale >= 1 during Seam 5->6 (first 18 frames) — zero grow-from-small fighting!
  * Strictly ZERO watermark or credit.
  */
 export const Scene6ParallaxRollOutro: React.FC = () => {
@@ -32,11 +32,11 @@ export const Scene6ParallaxRollOutro: React.FC = () => {
   const t = frame / fps;
 
   // Continuous intentional 2.5D camera glide driving 3 depth planes (`evalParallax25D`)
-  const camX = interpolate(frame, [0, 145, 250], [36, -24, 0], {
+  const camX = interpolate(frame, [0, 96, 166], [34, -22, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const camY = interpolate(frame, [0, 145, 250], [-22, 18, 0], {
+  const camY = interpolate(frame, [0, 96, 166], [-20, 16, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
@@ -45,11 +45,11 @@ export const Scene6ParallaxRollOutro: React.FC = () => {
   const midPlane = evalParallax25D(camX, camY, "midground");
   const fgPlane = evalParallax25D(camX, camY, "foreground");
 
-  // 180° Camera Roll (`evalCameraRoll180`) pivots smoothly between "I think about you" and final "About you" outro
-  const rollStart = Math.round(2.15 * fps); // ~129f (global ~36.05s)
+  // 180° Camera Roll (`evalCameraRoll180`) pivots cleanly at local 1.45s (87f = global 36.75s) into upright "About you"
+  const rollStart = Math.round(1.45 * fps);
   const rollDeg = evalCameraRoll180(frame, {
     startFrame: rollStart,
-    durationFrames: 34,
+    durationFrames: 26,
     fromDeg: 0,
     toDeg: 180,
   });
@@ -59,14 +59,14 @@ export const Scene6ParallaxRollOutro: React.FC = () => {
   const outroOpacity = clamp01((rollDeg - 90) / 35);
 
   // Handwritten SVG stroke draw-on (`evalTrimPathProgress`) for "About you"
-  const handwriteProgress = evalTrimPathProgress(frame, rollStart + 16, 48);
+  const handwriteProgress = evalTrimPathProgress(frame, rollStart + 12, 34);
 
   // Backing whisper "(Don't let go)" reveal
-  const whisperProgress = expoOut((t - 1.05) / 0.55);
-  const outroWhisperProgress = expoOut((t - 2.9) / 0.5);
+  const whisperProgress = expoOut((t - 0.85) / 0.45);
+  const outroWhisperProgress = expoOut((t - 1.9) / 0.4);
 
-  // Gentle fade-out at very end of clip (last 0.45s)
-  const endFade = clamp01(1 - (t - 3.72) / 0.45);
+  // Gentle fade-out at very end of clip (last 0.35s)
+  const endFade = clamp01(1 - (t - 2.42) / 0.35);
 
   // Subtle misty silver-blue bloom (`buildNeonRgbTextShadow`)
   const mistyGlow = buildNeonRgbTextShadow("rgba(158, 176, 194, 0.55)", 2);
@@ -168,13 +168,13 @@ export const Scene6ParallaxRollOutro: React.FC = () => {
                   // Wait cleanly past the first 10 frames of Inverse Zoom arrival,
                   // keeping letters composed at scale>=1 initially so Z-sign never fights!
                   const bounce = evalCharPopBounce(frame, fps, idx, {
-                    startFrame: 22,
+                    startFrame: 18,
                     staggerFrames: 2,
                     bouncePx: 22,
                   });
                   const isAboutYou = idx >= 8;
-                  const settledScale = frame < 22 ? 1 : 0.85 + 0.15 * bounce.scale;
-                  const settledY = frame < 22 ? 0 : bounce.translateY * 0.65;
+                  const settledScale = frame < 18 ? 1 : 0.85 + 0.15 * bounce.scale;
+                  const settledY = frame < 18 ? 0 : bounce.translateY * 0.65;
 
                   return (
                     <span

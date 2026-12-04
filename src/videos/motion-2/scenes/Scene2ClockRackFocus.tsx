@@ -10,18 +10,23 @@ import {
 import { clamp01, expoOut, springStep } from "../../../utils/springs";
 import { MOTION_2_PALETTE } from "../config";
 
+// Global Scene 2 start = 5.55s. Local offsets synced to exact measured vocal:
+// 5.90s -> 9.90s ("Do you think I have forgotten?"), 11.40s -> 14.50s ("About you?")
 const WORDS_LINE_2 = [
-  { text: "Do", startSec: 0.4, serif: false },
-  { text: "you", startSec: 0.72, serif: false },
-  { text: "think", startSec: 1.05, serif: false },
-  { text: "I", startSec: 1.5, serif: false },
-  { text: "have", startSec: 1.82, serif: false },
-  { text: "forgotten", startSec: 2.35, serif: true },
+  { text: "Do", startSec: 0.35, serif: false }, // 5.90s
+  { text: "you", startSec: 0.75, serif: false }, // 6.30s
+  { text: "think", startSec: 1.2, serif: false }, // 6.75s
+  { text: "I", startSec: 1.95, serif: false }, // 7.50s
+  { text: "have", startSec: 2.35, serif: false }, // 7.90s
+  { text: "forgotten", startSec: 2.9, serif: true }, // 8.45s
 ] as const;
 
 /**
- * Scene 2 (6.45s - 14.95s, 510f) — 3D Nightstand Digital Clock + Train Window Gobo Shadow + Rack Focus Dolly.
- * Audio covered: 6.8-10.4s "Do you think I have forgotten?" (2nd) + 11.0-13.8s "About you?" + drum build.
+ * Scene 2 (Global 5.55s - 17.25s, 702f) — 3D Nightstand Digital Clock + Train Window Gobo Shadow + Rack Focus Dolly.
+ * Audio covered:
+ *   - 5.90-9.90s (local 0.35-4.35s): "Do you think I have forgotten?" (2nd)
+ *   - 11.40-14.50s (local 5.85-8.95s): "About you?"
+ *   - 14.50-17.25s (local 8.95-11.70s): Instrumental bridge swell into Carly Holt's light-mode entry
  */
 export const Scene2ClockRackFocus: React.FC = () => {
   const frame = useCurrentFrame();
@@ -32,7 +37,7 @@ export const Scene2ClockRackFocus: React.FC = () => {
   // Digital clock ticks rapidly from 00:09 (9 mins) -> 02:47 (167 mins)
   const totalMins = evalNumberCounter(frame, {
     startFrame: 6,
-    durationFrames: 110,
+    durationFrames: 120,
     from: 9,
     to: 167,
   });
@@ -41,26 +46,26 @@ export const Scene2ClockRackFocus: React.FC = () => {
 
   // Rack Focus + Slow Dolly-In (`evalRackFocusDolly`) shifts focus from nightstand clock to background lyrics
   const rack = evalRackFocusDolly(frame, {
-    startFrame: Math.round(1.1 * fps),
-    durationFrames: Math.round(1.8 * fps),
+    startFrame: Math.round(0.35 * fps),
+    durationFrames: Math.round(1.6 * fps),
     maxBlurPx: 9,
   });
 
-  // Secondary phase at 4.35s (global ~10.8s): "About you?" takes center stage with soft emotional lift
-  const aboutYouStart = Math.round(4.35 * fps);
+  // Secondary phase at local 5.80s (global 11.35s): "About you?" lands DEAD-ON vocal 11.40s
+  const aboutYouStart = Math.round(5.8 * fps);
   const aboutYouSpring = springStep((frame - aboutYouStart) / fps, {
     damping: 22,
-    stiffness: 115,
+    stiffness: 120,
     mass: 1.0,
   });
-  const line2FadeOut = clamp01(1 - (frame - (aboutYouStart - 16)) / 20);
+  const line2FadeOut = clamp01(1 - (frame - (aboutYouStart - 22)) / 20);
 
-  // Moving train window gobo shadow (`fx-gobo-shadow-bokeh`) sweeping steadily left across the room
-  const goboX = interpolate(frame, [0, 510], [240, -340]);
-  const bokehDriftY = interpolate(frame, [0, 510], [30, -50]);
+  // Moving train window gobo shadow (`fx-gobo-shadow-bokeh`) sweeping steadily left across the 11.7s room
+  const goboX = interpolate(frame, [0, 702], [280, -420]);
+  const bokehDriftY = interpolate(frame, [0, 702], [36, -64]);
 
-  // Subtle steady dolly push throughout the 8.5s scene
-  const extraDolly = interpolate(frame, [0, 510], [0, 0.06]);
+  // Steady dolly push + subtle swell boost during 14.5s-17.25s instrumental bridge lift
+  const extraDolly = interpolate(frame, [0, 540, 702], [0, 0.06, 0.12]);
 
   return (
     <AbsoluteFill

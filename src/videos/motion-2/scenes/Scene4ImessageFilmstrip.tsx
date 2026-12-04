@@ -184,10 +184,10 @@ const FilmStripCard: React.FC<{
 };
 
 /**
- * Scene 4 (24.65s - 30.65s, 360f) — Dark iMessage Thread + 10fps Monochrome 35mm Film-Strip Collage.
- * Audio covered: "And I'll miss you on a train, I'll miss you in the mornin'"
- * Obeys `text-message-animation` (real dark iOS chrome, staggered bubble drip, typing indicator before reply)
- * and `fx-posterize-low-fps` (`evalPosterizeFrame` at 10 fps for the collage layer).
+ * Scene 4 (Global 26.55s - 32.00s, 327f) — Dark iMessage Thread + 10fps Monochrome 35mm Film-Strip Collage.
+ * Audio covered:
+ *   - Global 26.90s (local 0.35s): "And I'll miss you on a train"
+ *   - Global 29.50s (local 2.95s): "I'll miss you in the mornin'"
  */
 export const Scene4ImessageFilmstrip: React.FC = () => {
   const frame = useCurrentFrame();
@@ -199,15 +199,15 @@ export const Scene4ImessageFilmstrip: React.FC = () => {
 
   // Camera tracks gently down & tilts as messages arrive (`cam-3d-follow-tilt`, `drift={0}`)
   const camY = springChain(t, 40, [
-    { at: 0.45, to: 10, params: { stiffness: 110, damping: 22, mass: 1 } },
-    { at: 2.75, to: -28, params: { stiffness: 110, damping: 22, mass: 1 } },
+    { at: 0.35, to: 10, params: { stiffness: 110, damping: 22, mass: 1 } },
+    { at: 2.95, to: -28, params: { stiffness: 110, damping: 22, mass: 1 } },
     { at: 4.35, to: -62, params: { stiffness: 110, damping: 22, mass: 1 } },
   ]);
-  const camScale = interpolate(frame, [0, 360], [0.98, 1.07], {
+  const camScale = interpolate(frame, [0, 327], [0.98, 1.07], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const camRotY = interpolate(frame, [0, 180, 360], [5.5, 2.0, -3.5], {
+  const camRotY = interpolate(frame, [0, 164, 327], [5.5, 2.0, -3.5], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });

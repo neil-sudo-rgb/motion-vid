@@ -22,9 +22,9 @@ export const Scene1AppleNotesFlip: React.FC = () => {
   const beat = useBeatPulse();
   const t = frame / fps;
 
-  // 3D Y-axis card flip at 3.55s (213f) lasting 28 frames (~0.47s)
-  const flipStartFrame = Math.round(3.55 * fps);
-  const flipDuration = 28;
+  // 3D Y-axis card flip at 3.80s (228f) lasting 24 frames (~0.40s) right as "forgotten" lands
+  const flipStartFrame = Math.round(3.8 * fps);
+  const flipDuration = 24;
   const flip = evalCardFlip3D(frame, {
     startFrame: flipStartFrame,
     durationFrames: flipDuration,
@@ -35,44 +35,44 @@ export const Scene1AppleNotesFlip: React.FC = () => {
   const isSafariFace = flip.rotateY >= 90;
   const faceRotateY = isSafariFace ? flip.rotateY - 180 : flip.rotateY;
 
-  // Frame-0 hook note typing (starts visible at frame 0, completes right on "Do you think I have forgotten")
+  // Frame-0 hook note typing synced to vocal 0.9s -> 3.8s ("Do you think I have forgotten")
   const notesHook = evalTypewriter(frame, fps, "Do you think I have forgotten", {
-    startFrame: -14, // already shows "Do you" on frame 0 per short-form-video hook law
-    charsPerSecond: 10.5,
+    startFrame: Math.round(0.75 * fps),
+    charsPerSecond: 10.2,
   });
 
-  // Safari search bar types query right as flip lands
+  // Safari search bar types query right as flip lands (4.0s -> 4.9s)
   const safariQuery = evalTypewriter(frame, fps, "Do you think I have forgotten?", {
     startFrame: flipStartFrame + 10,
-    charsPerSecond: 24,
+    charsPerSecond: 32,
   });
 
-  // iOS Notification banner drops in at 5.05s (`ui-ios-notif-spring`)
-  const notifEnter = springStep(t - 5.05, {
+  // iOS Notification banner drops in at 4.85s (on the 4.9s beat gap before 2nd vocal)
+  const notifEnter = springStep(t - 4.85, {
     damping: 14,
-    stiffness: 210,
+    stiffness: 220,
     mass: 0.72,
   });
   const notifY = interpolate(notifEnter, [0, 1], [-190, 0]);
 
-  // Purposeful camera travel: wide angled establish -> slight push-in as vocal builds -> accelerate into Z-push seam
-  const camProgress = expoOut(frame / (3.4 * fps));
-  const lateZoom = clamp01((t - 5.5) / 1.25);
+  // Purposeful camera travel: wide angled establish -> push-in -> accelerate into Z-push seam at 5.55s
+  const camProgress = expoOut(frame / (3.2 * fps));
+  const lateZoom = clamp01((t - 4.7) / 1.1);
   const camScale = 0.96 + camProgress * 0.06 + lateZoom * 0.08 + beat * 0.012;
-  const camRotY = interpolate(frame, [0, 210, 405], [-7, -2.5, 2], {
+  const camRotY = interpolate(frame, [0, 210, 348], [-7, -2.5, 2], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const camRotX = interpolate(frame, [0, 405], [4.5, 1.5], {
+  const camRotX = interpolate(frame, [0, 348], [4.5, 1.5], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const camRotZ = interpolate(frame, [0, 405], [-3.2, -1.0], {
+  const camRotZ = interpolate(frame, [0, 348], [-3.2, -1.0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
-  const mistShift = interpolate(frame, [0, 405], [-40, 50]);
+  const mistShift = interpolate(frame, [0, 348], [-40, 50]);
 
   return (
     <AbsoluteFill
